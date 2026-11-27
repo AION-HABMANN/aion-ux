@@ -120,10 +120,8 @@ export function FocusSense() {
         <Toggle on={real} onClick={() => setReal((v) => !v)}>{tt("Real conditions: webcam at home")}</Toggle>
         <Toggle on={consent} onClick={() => setConsent((v) => !v)}>{tt("The consent screen")}</Toggle>
       </div>
+      {!curve && !said && !real && !consent && <p className="text-[11.5px] text-[#55606E]">{tt("Each button opens its part right here, under the buttons. “Real conditions” also moves the scene and the recording below from the lab to Lena's home.", "Jeder Button öffnet seinen Teil direkt hier, unter den Buttons. „Echte Bedingungen“ verlegt außerdem die Szene und die Aufzeichnung darunter vom Labor zu Lena nach Hause.")}</p>}
       {real && <p className="rounded border border-[#FCD34D] bg-[#FFFBEB] px-2 py-1 text-[12px]">{tt("Webcam at home: evening light, glasses, a laptop on the knees. Tracking lost for about a fifth of the session; the points sit up to a line off. The page is the same.")}</p>}
-      <FocusStudy real={real} />
-      <p className="text-[12.5px] font-semibold">{tt("The recording FocusSense made of it: replay it as a scanpath, a heatmap or areas of interest", "Die Aufzeichnung, die FocusSense daraus machte: als Scanpath, Heatmap oder Areas of Interest abspielen")}</p>
-      <GazeStage page={<LessonPage />} fixes={fixes} aois={LESSON_AOIS()} label={tt("LearnHub lesson 3 with Lena's recorded gaze drawn over it")} />
       {curve && <ConcentrationCurve />}
       {said && (
         <div className="space-y-1 rounded-lg border border-line bg-paper p-3 text-[12.5px]">
@@ -144,6 +142,9 @@ export function FocusSense() {
           <FaintPrint label={tt("Small grey print: By continuing you accept the terms of use, including the processing of interaction, camera and sensor data to optimise the service.")} lines={[tt("By continuing you accept the terms of use, including the"), tt("processing of interaction, camera and sensor data to optimise"), tt("the service.")]} />
         </div>
       )}
+      <FocusStudy real={real} />
+      <p className="text-[12.5px] font-semibold">{tt("The recording FocusSense made of it: replay it as a scanpath, a heatmap or areas of interest", "Die Aufzeichnung, die FocusSense daraus machte: als Scanpath, Heatmap oder Areas of Interest abspielen")}</p>
+      <GazeStage page={<LessonPage />} fixes={fixes} aois={LESSON_AOIS()} label={tt("LearnHub lesson 3 with Lena's recorded gaze drawn over it")} />
     </div>
   );
 }
