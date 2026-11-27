@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Box, FaintPrint, GazeStage } from "@/components/day15/gaze";
+import { BciWatchC, LabStudyB, LiveFocusA } from "@/components/day15/scenes";
 import type { Aoi, Fix } from "@/components/day15/gaze";
 import { tt } from "@/lib/lang";
 
@@ -147,56 +148,58 @@ export function FocusSense() {
 /* ------------------------------------------------------------------ LearningPulse · three approaches as screens */
 
 export function LearningPulse({ variant }: { variant: "A" | "B" | "C" }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (variant !== "A") return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 1800);
-    return () => window.clearInterval(id);
-  }, [variant]);
-  if (variant === "A") {
-    const focus = [74, 71, 58, 46, 63, 77, 69][tick % 7];
-    const low = focus < 50;
-    return (
-      <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
-        <div className="flex items-center justify-between rounded px-2 py-1 text-white" style={{ background: "#7C2D12" }}>
-          <b>{tt("LearningPulse")}</b>
-          <span className="text-[11px]">{tt("📷 camera on · 🧠 headband connected")}</span>
-        </div>
-        <p className="font-semibold">{tt("Lesson 7: Fractions in everyday life")}</p>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px]">{tt("Your focus")}</span>
-          <div className="h-2.5 flex-1 overflow-hidden rounded bg-[#FDE7DA]"><div className="h-full rounded motion-safe:transition-all" style={{ width: `${focus}%`, background: low ? "#DC2626" : "#EA580C" }} /></div>
-          <span className="w-10 text-right text-[11px] font-semibold">{focus}</span>
-        </div>
-        <p aria-live="polite" className={clsx("rounded px-2 py-1 text-[12px]", low ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F1F5F9] text-[#334155]")}>
-          {low ? tt("Your attention dropped. Look at the screen to continue. The video is paused.") : tt("Great focus! Keep your eyes on the lesson to earn focus points.")}
-        </p>
-        <p className="text-[11px] text-[#64748B]">{tt("To use LearningPulse, allow camera and headband access. [Allow] · learn without measurement (in settings)")}</p>
+  if (variant === "A") return <LiveFocusA screen={(focus) => <LessonScreenA focus={focus} />} />;
+  if (variant === "B") return <LabStudyB record={<StudyRecordB />} />;
+  return <BciWatchC radar={<RadarListC />} />;
+}
+
+function LessonScreenA({ focus }: { focus: number }) {
+  const low = focus < 50;
+  return (
+    <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
+      <div className="flex items-center justify-between rounded px-2 py-1 text-white" style={{ background: "#7C2D12" }}>
+        <b>{tt("LearningPulse")}</b>
+        <span className="text-[11px]">{tt("📷 camera on · 🧠 headband connected")}</span>
       </div>
-    );
-  }
-  if (variant === "B")
-    return (
-      <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
-        <div className="rounded px-2 py-1 text-white" style={{ background: "#0F766E" }}><b>{tt("LearningPulse · UX research · internal")}</b></div>
-        <p className="font-semibold">{tt("Prototype test: new lesson navigation")}</p>
-        <table className="w-full border-collapse text-[11.5px]">
-          <caption className="sr-only">{tt("The study record")}</caption>
-          <tbody>
-            {[
-              [tt("Question"), tt("Do learners find “Next lesson” without searching?")],
-              [tt("Participants"), tt("8 volunteers, consent signed, recordings deleted after 3 months")],
-              [tt("Method"), tt("Lab eye-tracking + retrospective interview")],
-              [tt("Finding"), tt("6 of 8 never looked at “Next lesson” at the top right; in the interview they said they looked for it at the bottom.")],
-              [tt("Decision"), tt("Move the button to the bottom; test again with 5 people.")],
-            ].map(([k, v]) => (
-              <tr key={k} className="border-t border-line align-top"><th scope="row" className="w-28 py-1 pr-2 text-left font-semibold">{k}</th><td className="py-1">{v}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-[11px] text-[#64748B]">{tt("Nothing is measured in the product; learners at home are not tracked.")}</p>
+      <p className="font-semibold">{tt("Lesson 7: Fractions in everyday life")}</p>
+      <div className="flex items-center gap-2">
+        <span className="text-[11px]">{tt("Your focus")}</span>
+        <div className="h-2.5 flex-1 overflow-hidden rounded bg-[#FDE7DA]"><div className="h-full rounded motion-safe:transition-all" style={{ width: `${focus}%`, background: low ? "#DC2626" : "#EA580C" }} /></div>
+        <span className="w-10 text-right text-[11px] font-semibold">{focus}</span>
       </div>
-    );
+      <p aria-live="polite" className={clsx("rounded px-2 py-1 text-[12px]", low ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F1F5F9] text-[#334155]")}>
+        {low ? tt("Your attention dropped. Look at the screen to continue. The video is paused.") : tt("Great focus! Keep your eyes on the lesson to earn focus points.")}
+      </p>
+      <p className="text-[11px] text-[#64748B]">{tt("To use LearningPulse, allow camera and headband access. [Allow] · learn without measurement (in settings)")}</p>
+    </div>
+  );
+}
+
+function StudyRecordB() {
+  return (
+    <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
+      <div className="rounded px-2 py-1 text-white" style={{ background: "#0F766E" }}><b>{tt("LearningPulse · UX research · internal")}</b></div>
+      <p className="font-semibold">{tt("Prototype test: new lesson navigation")}</p>
+      <table className="w-full border-collapse text-[11.5px]">
+        <caption className="sr-only">{tt("The study record")}</caption>
+        <tbody>
+          {[
+            [tt("Question"), tt("Do learners find “Next lesson” without searching?")],
+            [tt("Participants"), tt("8 volunteers, consent signed, recordings deleted after 3 months")],
+            [tt("Method"), tt("Lab eye-tracking + retrospective interview")],
+            [tt("Finding"), tt("6 of 8 never looked at “Next lesson” at the top right; in the interview they said they looked for it at the bottom.")],
+            [tt("Decision"), tt("Move the button to the bottom; test again with 5 people.")],
+          ].map(([k, v]) => (
+            <tr key={k} className="border-t border-line align-top"><th scope="row" className="w-28 py-1 pr-2 text-left font-semibold">{k}</th><td className="py-1">{v}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-[11px] text-[#64748B]">{tt("Nothing is measured in the product; learners at home are not tracked.")}</p>
+    </div>
+  );
+}
+
+function RadarListC() {
   return (
     <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
       <div className="rounded px-2 py-1 text-white" style={{ background: "#1E3A5F" }}><b>{tt("LearningPulse · technology radar")}</b></div>

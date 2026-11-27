@@ -2,6 +2,7 @@
 
 import { MateriA, MateriB } from "@/components/day15/Materi";
 import { FocusSenseSim, LearningPulseSim, VisionMindSim } from "@/components/day15/sims";
+import { SceneA, SceneB, SceneC } from "@/components/day15/scenes";
 import { ObserveDay15 } from "@/components/day15/observe";
 import { Day15Experience } from "@/components/day15/Experience";
 import { DeskSim, Sheet } from "@/components/sim/DeskSim";
@@ -59,17 +60,16 @@ function FocusSense() {
   );
 }
 
-/** A static mini-screen of each approach (no buttons: the thumbnail sits inside the option's own button). */
+/** A still picture of each approach: the person and the device behind it (no buttons: the thumbnail sits inside the option's own button). */
 function Thumb({ which }: { which: "A" | "B" | "C" }) {
-  const head = which === "A" ? "#7C2D12" : which === "B" ? "#0F766E" : "#1E3A5F";
   return (
-    <div aria-hidden className="mx-auto w-full max-w-[150px] overflow-hidden rounded-lg border border-line bg-white text-[9px] leading-tight text-[#26323F]">
-      <div className="px-2 py-1 font-bold text-white" style={{ background: head }}>{tt("LearningPulse")}</div>
-      <div className="space-y-1 p-1.5">
-        {which === "A" && <div className="rounded bg-[#FDE7DA] px-1">{tt("📷🧠 Your focus: 58")}</div>}
-        {which === "B" && <div className="rounded bg-[#CCFBF1] px-1">{tt("👁 Prototype test · 8 volunteers")}</div>}
-        {which === "C" && <div>{tt("Technology radar · BCI: watch")}</div>}
-      </div>
+    <div aria-hidden className="mx-auto w-full max-w-[170px] overflow-hidden rounded-lg border border-line bg-white">
+      {which === "A" && <SceneA phase="watch" t={0} focus={58} small />}
+      {which === "B" && <SceneB t={0} small />}
+      {which === "C" && <SceneC cursor={0} active={false} small />}
+      <p className="px-1.5 py-1 text-[9.5px] leading-tight text-[#26323F]">
+        {which === "A" ? tt("At home: webcam + EEG headband, tracked live", "Zu Hause: Webcam + EEG-Stirnband, live gemessen") : which === "B" ? tt("In the lab: eye-tracker, 8 volunteers", "Im Labor: Eye-Tracker, 8 Freiwillige") : tt("Research lab: EEG cap (BCI), only watched", "Forschungslabor: EEG-Haube (BCI), nur beobachtet")}
+      </p>
     </div>
   );
 }
@@ -80,9 +80,9 @@ function Designs() {
     <OptionCards
       intro={tt("The plan describes three innovation approaches for LearningPulse, a learning platform. Each is drawn as the screen it would put in front of a learner or the team, so you can judge it for a broad group that is not prepared for neuro-based technology.")}
       options={[
-        { id: "A", name: tt("Variant A"), thumb: <Thumb which="A" />, info: tt("Comprehensive eye-tracking and experimental neurofeedback to optimise attention and learning flow, but high effort and high interpretation risks."), simLabel: tt("Open variant A and try it"), simSub: tt("Watch the focus meter for a while."), url: "learningpulse.example/lesson/7", sim: () => <LearningPulseSim variant="A" />, note },
-        { id: "B", name: tt("Variant B"), thumb: <Thumb which="B" />, info: tt("Targeted use of eye-tracking for prototype tests and interface analysis, without direct integration into the product."), simLabel: tt("Open variant B and try it"), simSub: tt("Read a study record."), url: "intranet.learningpulse.example/research", sim: () => <LearningPulseSim variant="B" />, note },
-        { id: "C", name: tt("Variant C"), thumb: <Thumb which="C" />, info: tt("Exploratory observation of BCI technologies with little immediate product use, but low risk and high learning potential."), simLabel: tt("Open variant C and try it"), simSub: tt("Look at the technology radar."), url: "intranet.learningpulse.example/radar", sim: () => <LearningPulseSim variant="C" />, note },
+        { id: "A", name: tt("Variant A"), thumb: <Thumb which="A" />, info: tt("Comprehensive eye-tracking and experimental neurofeedback to optimise attention and learning flow, but high effort and high interpretation risks."), simLabel: tt("Open variant A and try it"), simSub: tt("Watch Mia at home, tracked live, and compare the focus meter with what she really does.", "Beobachten Sie Mia zu Hause, live gemessen, und vergleichen Sie den Fokus-Wert mit dem, was sie wirklich tut."), url: "learningpulse.example/lesson/7", sim: () => <LearningPulseSim variant="A" />, note },
+        { id: "B", name: tt("Variant B"), thumb: <Thumb which="B" />, info: tt("Targeted use of eye-tracking for prototype tests and interface analysis, without direct integration into the product."), simLabel: tt("Open variant B and try it"), simSub: tt("See the lab test, replay a volunteer's gaze on two prototypes and read the study record.", "Sehen Sie den Labortest, spielen Sie den Blick einer Freiwilligen auf zwei Prototypen ab und lesen Sie das Studienprotokoll."), url: "intranet.learningpulse.example/research", sim: () => <LearningPulseSim variant="B" />, note },
+        { id: "C", name: tt("Variant C"), thumb: <Thumb which="C" />, info: tt("Exploratory observation of BCI technologies with little immediate product use, but low risk and high learning potential."), simLabel: tt("Open variant C and try it"), simSub: tt("See what a BCI is, try to move a cursor by imagining a movement, and look at the team's technology radar.", "Sehen Sie, was ein BCI ist, versuchen Sie, einen Cursor durch eine vorgestellte Bewegung zu steuern, und schauen Sie sich den Technologie-Radar des Teams an."), url: "intranet.learningpulse.example/radar", sim: () => <LearningPulseSim variant="C" />, note },
       ]}
     />
   );
