@@ -2,6 +2,7 @@
 
 import { MateriA, MateriB } from "@/components/day16/Materi";
 import { FutureHubSim, InnovationWikiSim, NextWorldSim, RealityFlowSim } from "@/components/day16/sims";
+import { RolloutThumb } from "@/components/day16/scenes";
 import { ObserveDay16 } from "@/components/day16/observe";
 import { DeskSim, Sheet } from "@/components/sim/DeskSim";
 import { OptionCards } from "@/components/sim/OptionCards";
@@ -51,7 +52,7 @@ function RealityFlow() {
           tt("The company is already discussing broad investments, although central assumptions are not yet secured"),
         ]}
       />
-      <SimButton label={tt("Open RealityFlow and try the prototypes")} sub={tt("Turn the AR service device and the training machine, look at the interaction analysis, then take them into a real work situation and read the notes and the investment proposal.")} url="showcase.realityflow.example" title={tt("Simulation: RealityFlow")} note={NOTE()}>
+      <SimButton label={tt("Open RealityFlow and try the prototypes")} sub={tt("See each prototype in use, first in the demo room and then in a real work situation; try what really drives the load index; then read the notes and the investment proposal.", "Sehen Sie jeden Prototyp im Einsatz, zuerst im Vorführraum und dann in einer echten Arbeitssituation; probieren Sie, was den Belastungsindex wirklich treibt; dann lesen Sie die Notizen und den Investitionsantrag.")} url="showcase.realityflow.example" title={tt("Simulation: RealityFlow")} note={NOTE()}>
         {() => <RealityFlowSim />}
       </SimButton>
     </div>
@@ -69,6 +70,7 @@ function Thumb({ which }: { which: "A" | "B" | "C" }) {
         {which === "B" && <div className="rounded bg-[#CCFBF1] px-1">{tt("2 pilots · tests · gates")}</div>}
         {which === "C" && <div>{tt("Watch list · reviews twice a year")}</div>}
       </div>
+      <RolloutThumb option={which} />
     </div>
   );
 }
@@ -79,9 +81,9 @@ function Designs() {
     <OptionCards
       intro={tt("The plan describes three strategy options for FutureInteraction Hub, a platform. Each is drawn as the plan it would put on the table, so you can judge it under a limited budget and patchy data.")}
       options={[
-        { id: "A", name: tt("Option A"), thumb: <Thumb which="A" />, info: tt("Fast, broad introduction of immersive pilot functions in several areas: high innovation pressure, but higher risks for consistency, acceptance and governance."), simLabel: tt("Open option A and look at it"), simSub: tt("The launch board."), url: "hub.example/launch", sim: () => <FutureHubSim option="A" />, note },
-        { id: "B", name: tt("Option B"), thumb: <Thumb which="B" />, info: tt("Focused piloting of a few clearly prioritised future applications with a strong test and ethics framework."), simLabel: tt("Open option B and look at it"), simSub: tt("The pilot plan."), url: "hub.example/pilots", sim: () => <FutureHubSim option="B" />, note },
-        { id: "C", name: tt("Option C"), thumb: <Thumb which="C" />, info: tt("A waiting strategy with observation, research and little immediate implementation: lower risk and lower visibility."), simLabel: tt("Open option C and look at it"), simSub: tt("The research radar."), url: "hub.example/radar", sim: () => <FutureHubSim option="C" />, note },
+        { id: "A", name: tt("Option A"), thumb: <Thumb which="A" />, info: tt("Fast, broad introduction of immersive pilot functions in several areas: high innovation pressure, but higher risks for consistency, acceptance and governance."), simLabel: tt("Open option A and look at it"), simSub: tt("Play the year: what lands in which area, what comes back, and the launch board.", "Spielen Sie das Jahr ab: was in welchem Bereich ankommt, was zurückkommt, und das Launch-Board."), url: "hub.example/launch", sim: () => <FutureHubSim option="A" />, note },
+        { id: "B", name: tt("Option B"), thumb: <Thumb which="B" />, info: tt("Focused piloting of a few clearly prioritised future applications with a strong test and ethics framework."), simLabel: tt("Open option B and look at it"), simSub: tt("Play the year: two pilots, the review and the gates, and the pilot plan.", "Spielen Sie das Jahr ab: zwei Pilots, die Prüfung und die Gates, und der Pilotplan."), url: "hub.example/pilots", sim: () => <FutureHubSim option="B" />, note },
+        { id: "C", name: tt("Option C"), thumb: <Thumb which="C" />, info: tt("A waiting strategy with observation, research and little immediate implementation: lower risk and lower visibility."), simLabel: tt("Open option C and look at it"), simSub: tt("Play the year: reading, conferences, reviews, and the research radar.", "Spielen Sie das Jahr ab: Lesen, Konferenzen, Prüfungen, und der Forschungsradar."), url: "hub.example/radar", sim: () => <FutureHubSim option="C" />, note },
       ]}
     />
   );

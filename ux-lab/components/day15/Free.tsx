@@ -53,7 +53,7 @@ function FocusSense() {
           tt("Data protection, ethics and acceptance have been considered only at the margin"),
         ]}
       />
-      <SimButton label={tt("Open FocusSense and replay the gaze")} sub={tt("Replay Lena's gaze, switch to the heatmap and the areas of interest, then switch on the concentration curve, what Lena said, the real conditions and the consent screen.")} url="focussense.example/study/1" title={tt("Simulation: FocusSense")} note={NOTE()}>
+      <SimButton label={tt("Open FocusSense and replay the gaze")} sub={tt("Play Lena's 90 seconds and compare the dashboard with what she really did, replay her gaze as a heatmap or areas of interest, then switch on the concentration curve, what Lena said, the real conditions and the consent screen.", "Spielen Sie Lenas 90 Sekunden ab und vergleichen Sie das Dashboard mit dem, was sie wirklich tat, spielen Sie ihren Blick als Heatmap oder Areas of Interest ab, dann schalten Sie die Konzentrationskurve, Lenas Aussagen, die echten Bedingungen und den Einwilligungsbildschirm ein.")} url="focussense.example/study/1" title={tt("Simulation: FocusSense")} note={NOTE()}>
         {() => <FocusSenseSim />}
       </SimButton>
     </div>

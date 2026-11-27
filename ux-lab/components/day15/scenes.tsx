@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { Bubble, Chip, Gaze, Monitor, Person, RealLife, SceneFrame, SysVsReal, eyeOf, headPoint, reduced, useClock } from "@/components/sim/sceneKit";
 import { tt } from "@/lib/lang";
 
 /**
@@ -12,27 +13,6 @@ import { tt } from "@/lib/lang";
  * research volunteer in an EEG cap who tries to move a cursor by imagining a movement, the steps from brain to action, and the radar the team keeps.
  * Everything is drawn and made up; no camera, sensor or brain signal is used. Motion respects the reduced-motion setting.
  */
-
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** A clock that ticks every `ms` while `on`, frozen when the learner asked for reduced motion. */
-function useClock(ms: number, on = true) {
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    if (!on || reduced()) return;
-    const id = window.setInterval(() => setT((v) => v + 1), ms);
-    return () => window.clearInterval(id);
-  }, [ms, on]);
-  return t;
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={clsx("min-h-[36px] rounded border px-2.5 text-[12px] font-semibold", on ? "border-[#1E3A5F] bg-[#1E3A5F] text-white" : "border-[#C3CCD6] bg-white text-[#26323F] hover:border-[#1E3A5F]")}>
-      {children}
-    </button>
-  );
-}
 
 const rot = (x: number, y: number, cx: number, cy: number, deg: number) => {
   const a = (deg * Math.PI) / 180;
@@ -545,6 +525,207 @@ function Radar() {
         <p><b>{cur.name}</b> · {tt("ring", "Ring")}: {cur.ring}</p>
         <p>{cur.note}</p>
       </div>
+    </div>
+  );
+}
+
+/* ================================================================== Block 1.1 · FocusSense: Lena's study second by second */
+
+/** The headband's “concentration” score, one point every 5 seconds of the 90-second session (the curve of the FocusSense dashboard). */
+export const CONC_PTS = [62, 64, 66, 63, 65, 68, 66, 64, 41, 33, 36, 52, 60, 63, 61, 64, 62, 65, 63];
+const concAt = (s: number) => {
+  const i = Math.min(CONC_PTS.length - 1.001, s / 5);
+  const k = Math.floor(i);
+  return Math.round(CONC_PTS[k] + (CONC_PTS[k + 1] - CONC_PTS[k]) * (i - k));
+};
+
+type Act = "chart" | "text" | "instr" | "dog" | "menu" | "answer";
+const actAt = (s: number): Act => (s < 15 ? "chart" : s < 25 ? "text" : s < 40 ? "instr" : s < 55 ? "dog" : s < 70 ? "menu" : "answer");
+/** Where on the lesson page (in % of the page) Lena looks during each activity; the second picks one of the points. */
+const LOOK: Record<Act, [number, number][]> = {
+  chart: [[60, 15], [36, 34], [44, 40], [30, 30]],
+  text: [[70, 28], [82, 34], [74, 40]],
+  instr: [[40, 57], [70, 57], [52, 58], [84, 57]],
+  dog: [[44, 40], [40, 36]],
+  menu: [[9, 30], [9, 50], [10, 40]],
+  answer: [[34, 67], [34, 72], [36, 78], [30, 87]],
+};
+const LOST = [[10, 14], [47, 52], [60, 64]];
+const lostAt = (s: number) => LOST.some(([a, b]) => s >= a && s <= b);
+
+const ACT_TEXT = (): Record<Act, { doing: string; sys: string; real: string; match: boolean }> => ({
+  chart: { doing: tt("reads the title and looks at the bar chart", "liest den Titel und schaut auf das Balkendiagramm"), sys: tt("Concentration normal.", "Konzentration normal."), real: tt("Lena reads the title and the chart.", "Lena liest den Titel und das Diagramm."), match: true },
+  text: { doing: tt("reads the text next to the chart", "liest den Text neben dem Diagramm"), sys: tt("Concentration normal.", "Konzentration normal."), real: tt("Lena reads the explanation.", "Lena liest die Erklärung."), match: true },
+  instr: { doing: tt("reads the quiz instructions three times: does D count or not?", "liest die Quiz-Anleitung dreimal: Zählt D oder nicht?"), sys: tt("Concentration normal, no problem here.", "Konzentration normal, hier kein Problem."), real: tt("Lena is confused by the instructions and reads them again and again. The real problem of the page is here, and the curve does not show it.", "Lena ist von der Anleitung verwirrt und liest sie immer wieder. Das eigentliche Problem der Seite liegt hier, und die Kurve zeigt es nicht."), match: false },
+  dog: { doing: tt("hears the neighbour's dog bark and scratches under the headband", "hört den Hund des Nachbarn bellen und kratzt sich unter dem Stirnband"), sys: tt("OVERLOAD at 0:45. The chart section causes overload: shorten it.", "ÜBERLASTUNG bei 0:45. Der Diagramm-Abschnitt überlastet: kürzen."), real: tt("A dog barks outside and Lena scratches under the headband. The dip comes from noise and movement; she read the chart at the start.", "Draußen bellt ein Hund, und Lena kratzt sich unter dem Stirnband. Der Einbruch kommt von Lärm und Bewegung; das Diagramm hat sie am Anfang gelesen."), match: false },
+  menu: { doing: tt("looks in the menu and the lesson list for help", "sucht im Menü und in der Lektionsliste nach Hilfe"), sys: tt("Concentration normal.", "Konzentration normal."), real: tt("Lena searches for help because she still does not understand the instructions.", "Lena sucht Hilfe, weil sie die Anleitung noch immer nicht versteht."), match: false },
+  answer: { doing: tt("ticks the options and presses Check; never looks at the key points box", "kreuzt die Optionen an und drückt Prüfen; schaut nie auf den Kasten mit den Kernpunkten"), sys: tt("Concentration normal.", "Konzentration normal."), real: tt("Lena answers and checks. The key points box she never saw.", "Lena antwortet und prüft. Den Kasten mit den Kernpunkten hat sie nie gesehen."), match: true },
+});
+
+/** The study room: Lena with the EEG headband in the lab (eye-tracker under the monitor) or, under real conditions, at home with a laptop webcam. */
+export function FocusRoom({ s, real, t, small = false }: { s: number; real: boolean; t: number; small?: boolean }) {
+  const act = actAt(s);
+  const pts = LOOK[act];
+  const [px, py] = pts[Math.floor(s / 2) % pts.length];
+  const lost = real && lostAt(s);
+  const dog = act === "dog";
+  const scratch = dog && s >= 44 && s <= 51;
+  const toWindow = dog && s < 44;
+  const scr = real ? { x: 136, y: 98, w: 60, h: 40 } : { x: 206, y: 40, w: 116, h: 72 };
+  const at = (pX: number, pY: number) => ({ x: scr.x + (pX / 100) * scr.w, y: scr.y + (pY / 100) * scr.h });
+  const person = real ? { x: 84, y: 98, face: 1 as const, tilt: toWindow ? -14 : 14 } : { x: 92, y: 96, face: 1 as const, tilt: toWindow ? -18 : act === "instr" ? 2 : 4 };
+  const target = toWindow ? { x: 178, y: 26 } : at(px, py);
+  const B = (x: number, y: number, w: number, h: number, fill: string) => {
+    const a = at(x, y);
+    return <rect x={a.x} y={a.y} width={(w / 100) * scr.w} height={(h / 100) * scr.h} fill={fill} />;
+  };
+  return (
+    <svg viewBox="0 0 360 180" role={small ? undefined : "img"} aria-hidden={small || undefined} aria-label={small ? undefined : real ? tt("Lena on the sofa at home in the evening, laptop on her knees, glasses on; the webcam tracks her eyes and she wears an EEG headband", "Lena abends zu Hause auf dem Sofa, den Laptop auf den Knien, mit Brille; die Webcam verfolgt ihre Augen, und sie trägt ein EEG-Stirnband") : tt("Lena in the lab at a monitor with an eye-tracker under it and an EEG headband on her head; a dashed line shows where she looks on the lesson page", "Lena im Labor an einem Monitor mit Eye-Tracker darunter und einem EEG-Stirnband; eine gestrichelte Linie zeigt, wohin sie auf der Lektionsseite schaut")} className="h-auto w-full">
+      <rect width={360} height={180} fill={real ? "#FEF3C7" : "#EEF2FF"} />
+      <rect x={156} y={8} width={46} height={30} rx={2} fill={real ? "#1E293B" : "#E0F2FE"} stroke="#CBD5E1" />
+      {dog && (
+        <g>
+          <text x={170} y={31} fontSize={14}>🐕</text>
+          <text x={206} y={20} fontSize={8} fontWeight={700} fill="#B45309">{tt("woof! woof!", "wuff! wuff!")}</text>
+        </g>
+      )}
+      {real ? (
+        <g>
+          <circle cx={26} cy={60} r={22} fill="#FDE68A" fillOpacity={0.7} />
+          <rect x={23} y={62} width={4} height={100} fill="#78350F" />
+          <path d="M14 56 L38 56 L32 42 L20 42 Z" fill="#B45309" />
+          <rect x={40} y={110} width={110} height={44} rx={8} fill="#7C3AED" fillOpacity={0.55} />
+          <rect x={40} y={100} width={18} height={54} rx={6} fill="#6D28D9" fillOpacity={0.6} />
+          <Person {...person} gear={["headband", "glasses"]} shirt="#BE185D" hair="#6B4226" eyes={toWindow ? "open" : "down"} hand={scratch ? headPoint(person, { x: -6, y: -44 }) : { x: 150, y: 140 }} />
+          <polygon points="122,142 200,142 206,148 116,148" fill="#94A3B8" />
+          <rect x={scr.x - 3} y={scr.y - 3} width={scr.w + 6} height={scr.h + 6} rx={3} fill="#1E293B" />
+          <rect x={scr.x} y={scr.y} width={scr.w} height={scr.h} fill="#FFFFFF" />
+          <circle cx={scr.x + scr.w / 2} cy={scr.y - 1.5} r={1.3} fill="#22C55E" />
+        </g>
+      ) : (
+        <g>
+          <rect x={130} y={150} width={220} height={7} fill="#3730A3" fillOpacity={0.3} />
+          <rect x={52} y={110} width={10} height={60} rx={3} fill="#64748B" />
+          <rect x={52} y={146} width={60} height={6} rx={3} fill="#64748B" />
+          <Monitor x={scr.x} y={scr.y} w={scr.w} h={scr.h} tracker t={t} />
+          <Person {...person} gear={["headband"]} shirt="#BE185D" hair="#6B4226" brows={act === "instr"} hand={scratch ? headPoint(person, { x: -6, y: -44 }) : { x: 170, y: 148 }} />
+        </g>
+      )}
+      {B(0, 0, 100, 9, "#3730A3")}
+      {B(0, 9, 19, 91, "#EEF0FA")}
+      {B(22, 12, 60, 5, "#1D2733")}
+      {[55, 80, 35, 65].map((h, i) => <g key={i}>{B(24 + i * 8, 50 - h * 0.27, 6, h * 0.27, i === 1 ? "#6366F1" : "#A5B4FC")}</g>)}
+      {[0, 1, 2, 3].map((i) => <g key={i}>{B(59, 23 + i * 6, 36 - i * 3, 3, "#CBD5E1")}</g>)}
+      {B(22, 53, 75, 9, "#FED7AA")}
+      {[0, 1, 2, 3].map((i) => <g key={i}>{B(22, 65 + i * 4, 40, 2.5, "#94A3B8")}</g>)}
+      {B(22, 84, 18, 7, "#3730A3")}
+      {B(60, 83, 37, 14, "#BBF7D0")}
+      <Gaze from={eyeOf(person)} to={target} lost={lost} />
+      {lost && <text x={scr.x + scr.w / 2} y={scr.y + scr.h + 12} textAnchor="middle" fontSize={8} fontWeight={700} fill="#DC2626">{tt("● tracking lost", "● Tracking verloren")}</text>}
+      {!small && (
+        <g fontSize={7.5} fill="#334155">
+          <text x={real ? 160 : 4} y={real ? 172 : 176}>{real ? tt("home · evening light · glasses · laptop webcam", "zu Hause · Abendlicht · Brille · Laptop-Webcam") : tt("lab · eye-tracker under the screen · EEG headband", "Labor · Eye-Tracker unter dem Bildschirm · EEG-Stirnband")}</text>
+          {scratch && <text x={36} y={36} fontWeight={700} fill="#B91C1C">{tt("scratches under the headband", "kratzt sich unter dem Stirnband")}</text>}
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** Block 1.1: Lena's 90 seconds, played or scrubbed: the room, what she does, the headband's score, and the dashboard's reading against what happened. */
+export function FocusStudy({ real }: { real: boolean }) {
+  const [s, setS] = useState(0);
+  const [play, setPlay] = useState(false);
+  const t = useClock(500);
+  useEffect(() => {
+    if (!play) return;
+    const id = window.setInterval(() => setS((v) => Math.min(90, v + 1)), reduced() ? 60 : 200);
+    return () => window.clearInterval(id);
+  }, [play]);
+  useEffect(() => {
+    if (s >= 90) setPlay(false);
+  }, [s]);
+  const act = actAt(s);
+  const a = ACT_TEXT()[act];
+  const c = concAt(s);
+  const mmss = (v: number) => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+  const curve = CONC_PTS.map((v, i) => `${(i / (CONC_PTS.length - 1)) * 200},${40 - (v - 20) * 0.6}`).join(" ");
+  return (
+    <div className="space-y-2">
+      <RealLife title={real ? tt("What happens in real life: the same study at home", "Was im echten Leben passiert: dieselbe Studie zu Hause") : tt("What happens in real life: Lena's 90 seconds in the lab", "Was im echten Leben passiert: Lenas 90 Sekunden im Labor")} tone="violet">
+        {real ? tt("Under real conditions Lena learns on the sofa in the evening, laptop on her knees, with glasses. The webcam has to find her eyes in poor light; for about a fifth of the time it loses them. The headband measures the same way as in the lab.", "Unter echten Bedingungen lernt Lena abends auf dem Sofa, den Laptop auf den Knien, mit Brille. Die Webcam muss ihre Augen bei schlechtem Licht finden; etwa ein Fünftel der Zeit verliert sie sie. Das Stirnband misst wie im Labor.") : tt("Lena sits at a monitor. A bar under the screen shines infrared light at her eyes and records where she looks (the gaze recording). A consumer EEG headband on her forehead turns tiny electrical signals into a “concentration” score (the curve). Play the session and compare what the dashboard concludes with what Lena was really doing.", "Lena sitzt an einem Monitor. Eine Leiste unter dem Bildschirm leuchtet mit Infrarotlicht auf ihre Augen und zeichnet auf, wohin sie schaut (die Blickaufzeichnung). Ein EEG-Stirnband für Verbraucher an ihrer Stirn macht aus winzigen elektrischen Signalen einen „Konzentrations“-Wert (die Kurve). Spielen Sie die Sitzung ab und vergleichen Sie, was das Dashboard schließt, mit dem, was Lena wirklich tat.")}
+      </RealLife>
+      <SceneFrame><FocusRoom s={s} real={real} t={t} /></SceneFrame>
+      <div className="flex flex-wrap items-center gap-2 text-[12px]">
+        <button type="button" onClick={() => { if (s >= 90) setS(0); setPlay((v) => !v); }} className="min-h-[36px] rounded bg-[#4338CA] px-3 font-semibold text-white">{play ? tt("⏸ Pause", "⏸ Pause") : tt("▶ Play the session", "▶ Sitzung abspielen")}</button>
+        <input type="range" min={0} max={90} value={s} onChange={(e) => { setPlay(false); setS(Number(e.target.value)); }} aria-label={tt("Second of the session", "Sekunde der Sitzung")} className="min-w-[140px] flex-1 accent-[#4338CA]" />
+        <span className="w-20 text-right font-semibold tabular-nums">{mmss(s)} / 1:30</span>
+      </div>
+      <div className="grid items-center gap-2 sm:grid-cols-[1fr_210px]">
+        <p className="text-[12.5px]"><b>{tt("Lena", "Lena")}</b> {a.doing}.</p>
+        <div className="rounded bg-[#EEF2FF] p-1.5 text-[11px] text-[#312E81]">
+          <p className="font-semibold">{tt(`Headband “concentration”: ${c}`, `Stirnband „Konzentration“: ${c}`)}{c < 45 ? tt(" · OVERLOAD", " · ÜBERLASTUNG") : ""}</p>
+          <svg viewBox="0 0 200 40" aria-hidden className="h-auto w-full">
+            <rect x={(40 / 90) * 200} y={0} width={(15 / 90) * 200} height={40} fill="#FECACA" fillOpacity={0.6} />
+            <polyline points={curve} fill="none" stroke="#4F46E5" strokeWidth={1.6} />
+            <line x1={(s / 90) * 200} y1={0} x2={(s / 90) * 200} y2={40} stroke="#DC2626" strokeWidth={1.2} />
+          </svg>
+        </div>
+      </div>
+      <SysVsReal sysLabel={tt("What the dashboard concludes", "Was das Dashboard schließt")} sys={a.sys} real={a.real} match={a.match} />
+    </div>
+  );
+}
+
+/* ================================================================== Block 2.1 · VisionMind: the lunch test */
+
+export type Cond = "calm" | "frown" | "talk";
+
+/** The lunch test: a colleague with a consumer EEG headband reads the tariff page; frowning and talking move the muscles under the sensors. */
+export function LunchScene({ cond, t, small = false }: { cond: Cond; t: number; small?: boolean }) {
+  const p = { x: 92, y: 92, face: 1 as const, tilt: cond === "frown" ? 6 + Math.sin(t * 1.6) * 8 : cond === "talk" ? -4 : 8 };
+  const gazeTo = cond === "talk" ? eyeOf({ x: 312, y: 92, face: -1, tilt: 0 }) : { x: 232, y: 88 + (t % 3) * 7 };
+  return (
+    <svg viewBox="0 0 360 170" role={small ? undefined : "img"} aria-hidden={small || undefined} aria-label={small ? undefined : cond === "calm" ? tt("In the canteen a colleague with an EEG headband reads the tariff page on a laptop", "In der Kantine liest eine Kollegin mit EEG-Stirnband die Tarifseite auf einem Laptop") : cond === "frown" ? tt("She frowns and moves her head; the forehead muscles under the sensors are marked red", "Sie runzelt die Stirn und bewegt den Kopf; die Stirnmuskeln unter den Sensoren sind rot markiert") : tt("She talks to the researcher; the jaw muscles are marked red", "Sie spricht mit dem Forscher; die Kiefermuskeln sind rot markiert")} className="h-auto w-full">
+      <rect width={360} height={170} fill="#F5F3FF" />
+      <rect x={0} y={0} width={360} height={24} fill="#EDE9FE" />
+      <text x={180} y={16} textAnchor="middle" fontSize={9} fontWeight={700} fill="#4C1D95">{tt("Canteen · lunch break · “lunch test”", "Kantine · Mittagspause · „Mittagstest“")}</text>
+      <rect x={130} y={130} width={220} height={6} fill="#A16207" />
+      <rect x={52} y={106} width={10} height={60} rx={3} fill="#64748B" />
+      <rect x={52} y={142} width={60} height={6} rx={3} fill="#64748B" />
+      <text x={150} y={129} fontSize={11}>🥪</text>
+      <polygon points="200,124 270,124 276,130 194,130" fill="#94A3B8" />
+      <rect x={204} y={74} width={62} height={48} rx={3} fill="#1E293B" />
+      <rect x={207} y={77} width={56} height={42} fill="#FFFFFF" />
+      <rect x={207} y={77} width={56} height={6} fill="#0F3D5E" />
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={211} y={88 + i * 7} width={44 - i * 6} height={3} fill="#CBD5E1" />)}
+      <Person {...p} gear={["headband"]} shirt="#6D28D9" hair="#1F2937" skin="#E8B58C" brows={cond === "frown"} mouth={cond === "talk" ? (t % 2 ? "open" : "none") : "none"} glow={cond === "frown" ? "forehead" : cond === "talk" ? "jaw" : undefined} hand={{ x: 196, y: 128 }} />
+      <Person x={318} y={92} face={-1} shirt="#0F766E" hair="#9CA3AF" hand={{ x: 288, y: 128 }} />
+      <Gaze from={eyeOf(p)} to={gazeTo} />
+      {cond === "talk" && <Bubble x={110} y={30} w={128} text={tt("“…and then I looked for my tariff…”", "„…und dann suchte ich meinen Tarif…“")} />}
+      {!small && cond !== "calm" && <text x={6} y={cond === "frown" ? 40 : 112} fontSize={7.5} fontWeight={700} fill="#B91C1C">{cond === "frown" ? tt("forehead muscles under the sensors", "Stirnmuskeln unter den Sensoren") : tt("jaw muscles", "Kiefermuskeln")}</text>}
+      {!small && <text x={318} y={40} textAnchor="middle" fontSize={7.5} fill="#334155">{tt("researcher watches the score", "Forscher schaut auf den Wert")}</text>}
+    </svg>
+  );
+}
+
+const LUNCH = (now: number): Record<Cond, { sys: string; real: string; match: boolean }> => ({
+  calm: { sys: tt(`Score ${now}: normal.`, `Wert ${now}: normal.`), real: tt("She reads the tariff page calmly.", "Sie liest die Tarifseite in Ruhe."), match: true },
+  frown: { sys: tt(`Score ${now}: OVERLOAD, the page is too hard.`, `Wert ${now}: ÜBERLASTUNG, die Seite ist zu schwer.`), real: tt("She frowns and moves her head. The forehead muscles sit right under the sensors and make the signal jump; whether the page is hard, the score cannot say.", "Sie runzelt die Stirn und bewegt den Kopf. Die Stirnmuskeln liegen direkt unter den Sensoren und lassen das Signal springen; ob die Seite schwer ist, kann der Wert nicht sagen."), match: false },
+  talk: { sys: tt(`Score ${now}: OVERLOAD.`, `Wert ${now}: ÜBERLASTUNG.`), real: tt("She talks to the researcher. Jaw and face muscles move, and the score rises without any page being hard.", "Sie spricht mit dem Forscher. Kiefer- und Gesichtsmuskeln bewegen sich, und der Wert steigt, ohne dass eine Seite schwer ist."), match: false },
+});
+
+/** The plain words, the canteen scene and the comparison, for the overload detector demo; `children` is the demo's own chart and score. */
+export function LunchTest({ cond, t, now, children }: { cond: Cond; t: number; now: number; children: ReactNode }) {
+  const r = LUNCH(now)[cond];
+  return (
+    <div className="space-y-2">
+      <RealLife title={tt("What happens in real life: the lunch test", "Was im echten Leben passiert: der Mittagstest")} tone="violet">
+        {tt("Over a lunch break, a colleague put on a consumer EEG headband and read the tariff page while the lab watched the “overload” score. There was no consent form. The headband sits on the forehead, right over muscles that move when we frown, chew or talk.", "In einer Mittagspause setzte eine Kollegin ein EEG-Stirnband für Verbraucher auf und las die Tarifseite, während das Labor den „Überlastungs“-Wert beobachtete. Es gab keine Einwilligung. Das Stirnband sitzt auf der Stirn, direkt über Muskeln, die sich beim Stirnrunzeln, Kauen oder Sprechen bewegen.")}
+      </RealLife>
+      <SceneFrame><LunchScene cond={cond} t={t} /></SceneFrame>
+      {children}
+      <SysVsReal sysLabel={tt("What the detector concludes", "Was der Detektor schließt")} sys={r.sys} real={r.real} match={r.match} />
     </div>
   );
 }

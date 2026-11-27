@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ModelStage } from "@/components/sim/ModelStage";
+import { LoadAnalysis, PrototypesInUse, RealityScene, Rollout } from "@/components/day16/scenes";
 import { tt } from "@/lib/lang";
 
 /**
@@ -61,6 +62,8 @@ export function RealityFlow() {
 
       {proto === "ar" && (
         <div className="space-y-2">
+          <RealityScene proto="ar" real={real} />
+          <p className="text-[12.5px] font-semibold">{tt("The prototype itself: turn the device", "Der Prototyp selbst: Gerät drehen")}</p>
           <ModelStage key={real ? "r" : "d"} src="/day14/models/service-device.glb" alt={tt("A generic service device with AR step labels anchored to its display, hatch, valves and connector")} fallback="/day14/fallback/service-device.svg" orbit="18deg 76deg 5.2m" target="0m 0.92m 0m" ar aspect="4 / 3">
             {(real ? steps.slice(0, 2) : steps).map(([slot, pos, normal, label]) => <Pill key={slot} slot={slot} pos={pos} normal={normal}>{label}</Pill>)}
             {real && <Pill slot="hotspot-lost" pos="0 0.2 0.4" normal="0 0 1" warn>{tt("⚠ Tracking lost: hatch open")}</Pill>}
@@ -80,6 +83,8 @@ export function RealityFlow() {
 
       {proto === "train" && (
         <div className="space-y-2">
+          <RealityScene proto="train" real={real} />
+          <p className="text-[12.5px] font-semibold">{tt("The prototype itself: walk around the machine", "Der Prototyp selbst: um die Maschine herumgehen")}</p>
           <ModelStage src="/day14/models/industrial-machine.glb" alt={tt("A generic industrial machine for the training module, with its operating panel, gantry head and lower guard labelled")} fallback="/day14/fallback/industrial-machine.svg" orbit="20deg 78deg 3.4m" target="0m 0.9m 0m" autoRotate={!real} aspect="16 / 10">
             <Pill slot="hotspot-panel" pos="-0.55 1.03 0.46" normal="0 0 1">{tt("Operating panel")}</Pill>
             <Pill slot="hotspot-head" pos="0.22 1.47 0.02" normal="0 1 0">{tt("Gantry head")}</Pill>
@@ -97,6 +102,7 @@ export function RealityFlow() {
         </div>
       )}
 
+      {proto === "neuro" && <LoadAnalysis />}
       {proto === "neuro" && (
         <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px]">
           <p className="font-semibold">{tt("Interaction analysis · technicians' load during service calls (prototype)")}</p>
@@ -153,6 +159,16 @@ export function RealityFlow() {
 /* ------------------------------------------------------------------ FutureInteraction Hub · three options */
 
 export function FutureHub({ option }: { option: "A" | "B" | "C" }) {
+  return (
+    <div className="space-y-3">
+      <Rollout option={option} />
+      <p className="text-[12.5px] font-semibold text-[#26323F]">{tt("The plan as it is put on the table:", "Der Plan, wie er auf dem Tisch liegt:")}</p>
+      <FutureBoard option={option} />
+    </div>
+  );
+}
+
+function FutureBoard({ option }: { option: "A" | "B" | "C" }) {
   const head = option === "A" ? "#B91C1C" : option === "B" ? "#0F766E" : "#334155";
   const wrap = (title: string, children: ReactNode) => (
     <div className="space-y-2 rounded-lg border border-line bg-white p-3 text-[12.5px] text-[#26323F]">
@@ -248,6 +264,7 @@ export function NextWorld() {
             <p>{tt("“Attention is highest on the banner.” 10 colleagues.")}</p>
             <p className="text-[11px] text-[#55606E]">{tt("Consent form: “to be added”. Hypothesis: none written.")}</p>
           </div>
+          <div className="md:col-span-3"><PrototypesInUse /></div>
           {vr3d && (
             <div className="md:col-span-3">
               <ModelStage src="/day14/models/industrial-machine.glb" alt={tt("The machine of the VR training scene")} fallback="/day14/fallback/industrial-machine.svg" orbit="20deg 78deg 3.4m" target="0m 0.9m 0m" aspect="16 / 9" />

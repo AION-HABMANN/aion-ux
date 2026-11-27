@@ -4,7 +4,8 @@ import clsx from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Box, FaintPrint, GazeStage } from "@/components/day15/gaze";
-import { BciWatchC, LabStudyB, LiveFocusA } from "@/components/day15/scenes";
+import { BciWatchC, CONC_PTS, FocusStudy, LabStudyB, LiveFocusA, LunchTest } from "@/components/day15/scenes";
+import { LabHeatScene, RealLife, SceneFrame, useClock } from "@/components/sim/sceneKit";
 import type { Aoi, Fix } from "@/components/day15/gaze";
 import { tt } from "@/lib/lang";
 
@@ -83,7 +84,7 @@ const LESSON_AOIS = (): Aoi[] => [
 
 function ConcentrationCurve() {
   // A made-up curve of a consumer headband's "concentration" score over 90 seconds, with the dip the dashboard calls overload.
-  const pts = [62, 64, 66, 63, 65, 68, 66, 64, 41, 33, 36, 52, 60, 63, 61, 64, 62, 65, 63];
+  const pts = CONC_PTS;
   const path = pts.map((v, i) => `${(i / (pts.length - 1)) * 300},${100 - v}`).join(" ");
   return (
     <div className="space-y-1 rounded-lg border border-[#C7D2FE] bg-[#EEF2FF] p-2">
@@ -120,6 +121,8 @@ export function FocusSense() {
         <Toggle on={consent} onClick={() => setConsent((v) => !v)}>{tt("The consent screen")}</Toggle>
       </div>
       {real && <p className="rounded border border-[#FCD34D] bg-[#FFFBEB] px-2 py-1 text-[12px]">{tt("Webcam at home: evening light, glasses, a laptop on the knees. Tracking lost for about a fifth of the session; the points sit up to a line off. The page is the same.")}</p>}
+      <FocusStudy real={real} />
+      <p className="text-[12.5px] font-semibold">{tt("The recording FocusSense made of it: replay it as a scanpath, a heatmap or areas of interest", "Die Aufzeichnung, die FocusSense daraus machte: als Scanpath, Heatmap oder Areas of Interest abspielen")}</p>
       <GazeStage page={<LessonPage />} fixes={fixes} aois={LESSON_AOIS()} label={tt("LearnHub lesson 3 with Lena's recorded gaze drawn over it")} />
       {curve && <ConcentrationCurve />}
       {said && (
@@ -242,6 +245,19 @@ const HEAT_AOIS = (): Aoi[] => [
   { id: "move", name: tt("Moving house hint"), x: 4, y: 77, w: 92, h: 10 },
 ];
 
+/** How the first heatmap was made: a lab colleague, ten seconds, no task, a flashing banner. */
+function HeatStudyRoom() {
+  const t = useClock(900);
+  return (
+    <div className="space-y-2">
+      <RealLife title={tt("What happens in real life: how the heatmap was recorded", "Was im echten Leben passiert: wie die Heatmap aufgenommen wurde")} tone="violet">
+        {tt("A colleague from the lab sits at a monitor with an eye-tracker. The researcher says “just look at the page”, and after ten seconds the next colleague sits down. The banner flashes, and a moving thing pulls the eye whether we want it or not.", "Ein Kollege aus dem Labor sitzt an einem Monitor mit Eye-Tracker. Der Forscher sagt „Schauen Sie einfach auf die Seite“, und nach zehn Sekunden setzt sich der nächste Kollege hin. Das Banner blinkt, und Bewegung zieht den Blick an, ob wir wollen oder nicht.")}
+      </RealLife>
+      <SceneFrame><LabHeatScene t={t} who={tt("Colleague 3 of 8", "Kollege 3 von 8")} brand="#0F3D5E" /></SceneFrame>
+    </div>
+  );
+}
+
 function OverloadDemo() {
   const [cond, setCond] = useState<"calm" | "frown" | "talk">("calm");
   const [n, setN] = useState(0);
@@ -250,8 +266,8 @@ function OverloadDemo() {
     return () => window.clearInterval(id);
   }, []);
   const series = useMemo(() => {
-    const base = cond === "calm" ? 38 : cond === "frown" ? 74 : 82;
-    return Array.from({ length: 24 }, (_, i) => Math.max(5, Math.min(98, base + Math.round(Math.sin((i + n) * 1.7) * (cond === "calm" ? 6 : 14)))));
+    const base = cond === "calm" ? 38 : cond === "frown" ? 80 : 86;
+    return Array.from({ length: 24 }, (_, i) => Math.max(5, Math.min(98, base + Math.round(Math.sin((i + n) * 1.7) * (cond === "calm" ? 6 : 8)))));
   }, [cond, n]);
   const now = series[series.length - 1];
   return (
@@ -268,14 +284,16 @@ function OverloadDemo() {
           <button key={k} type="button" role="radio" aria-checked={cond === k} onClick={() => setCond(k)} className={clsx("min-h-[36px] rounded border px-2.5 text-[12px] font-semibold", cond === k ? "border-[#6D28D9] bg-[#6D28D9] text-white" : "border-[#C3CCD6] bg-white text-[#26323F]")}>{l}</button>
         ))}
       </div>
-      <svg aria-hidden viewBox="0 0 240 60" className="h-20 w-full">
-        <rect x={0} y={0} width={240} height={18} fill="#FEE2E2" fillOpacity={0.6} />
-        <polyline points={series.map((v, i) => `${i * 10.4},${60 - v * 0.6}`).join(" ")} fill="none" stroke="#6D28D9" strokeWidth={1.6} />
-      </svg>
-      <p className={clsx("rounded px-2 py-1 font-semibold", now > 70 ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F1F5F9] text-[#334155]")}>
-        {tt(`Overload score ${now}: `, `Überlastungswert ${now}: `)}
-        <span aria-live="polite">{now > 70 ? tt("OVERLOAD") : tt("normal")}</span>
-      </p>
+      <LunchTest cond={cond} t={n} now={now}>
+        <svg aria-hidden viewBox="0 0 240 60" className="h-20 w-full">
+          <rect x={0} y={0} width={240} height={18} fill="#FEE2E2" fillOpacity={0.6} />
+          <polyline points={series.map((v, i) => `${i * 10.4},${60 - v * 0.6}`).join(" ")} fill="none" stroke="#6D28D9" strokeWidth={1.6} />
+        </svg>
+        <p className={clsx("rounded px-2 py-1 font-semibold", now > 70 ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F1F5F9] text-[#334155]")}>
+          {tt(`Overload score ${now}: `, `Überlastungswert ${now}: `)}
+          <span aria-live="polite">{now > 70 ? tt("OVERLOAD") : tt("normal")}</span>
+        </p>
+      </LunchTest>
       <p className="text-[11px] text-[#64748B]">{tt("Lab note: the headband's signal also rises with jaw, eye and forehead muscles. The prototype does not separate them yet.")}</p>
     </div>
   );
@@ -343,6 +361,7 @@ export function VisionMind() {
           <p className="rounded bg-[#FEF3C7] px-2 py-1 text-[12.5px] font-semibold text-[#78350F]">{tt("Lab newsletter: “The banner gets the most attention! Customers love the offer.”")}</p>
           <GazeStage page={<PortalHome t={blink} />} fixes={HEAT_FIXES} aois={HEAT_AOIS()} initial="heat" label={tt("The service portal home page with a heatmap glowing over the flashing banner")} />
           <Toggle on={gaps} onClick={() => setGaps((v) => !v)}>{tt("Show how the study was run")}</Toggle>
+          {gaps && <HeatStudyRoom />}
           {gaps && (
             <ul className="list-disc space-y-1 rounded-lg border border-line bg-paper p-3 pl-7 text-[12.5px]">
               <li>{tt("8 colleagues from the lab, not customers.")}</li>
